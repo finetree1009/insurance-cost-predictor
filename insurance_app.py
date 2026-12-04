@@ -150,12 +150,62 @@ def feature_monthly_and_saving(model):
         print("\n모델 예측상 개선으로 인한 뚜렷한 절감 효과는 없습니다.")
 
 
+# ================================================================ 기능 3
+def grade_by_percentile(pct: float) -> str:
+    if pct < 25:
+        return "낮음 (같은 조건 사람들보다 저렴한 편)"
+    if pct < 75:
+        return "보통"
+    if pct < 90:
+        return "높음"
+    return "매우 높음 (상위 10%)"
+
+
+def feature_premium_level(model):
+    """기능 3: 보험료가 비슷한 조건의 사람들(같은 연령대·흡연 상태) 중 어느 수준인지 평가한다."""
+    profile = ask_profile()
+    rate = _rate_with_default()
+    predicted = predict_annual(model, profile)
+    print(f"\n모델 예측 연간 보험료: {usd_krw(predicted, rate)}")
+    raw = input("현재 실제로 내는(또는 견적받은) 연간 보험료를 원화로 입력하세요 (엔터=예측값으로 평가): ").strip().replace(",", "")
+    premium_usd = predicted
+    if raw:
+        try:
+            premium_usd = float(raw) / rate
+        except ValueError:
+            print("  숫자가 아니어서 예측값으로 평가합니다.")
+
+    data = pd.read_csv(DATA_PATH)
+    group = data[(data["smoker"] == profile["smoker"]) & (data["age"].between(profile["age"] - 5, profile["age"] + 5))]
+    if len(group) < 20:
+        group = data[data["smoker"] == profile["smoker"]]
+    pct = float((group["charges"] < premium_usd).mean() * 100)
+    median = float(group["charges"].median())
+    overall_pct = float((data["charges"] < premium_usd).mean() * 100)
+
+    print("\n===== 보험료 수준 평가 =====")
+    print(f"비교 집단: {'흡연자' if profile['smoker'] == 'yes' else '비흡연자'}, 나이 {profile['age'] - 5}~{profile['age'] + 5}세 ({len(group)}명)")
+    print(f"평가 대상 보험료   : {usd_krw(premium_usd, rate)}")
+    print(f"비교 집단 중간값   : {usd_krw(median, rate)}")
+    print(f"비교 집단 내 순위  : 하위 {pct:.0f}% 지점 -> {grade_by_percentile(pct)}")
+    print(f"전체 가입자 내 순위: 하위 {overall_pct:.0f}% 지점")
+    diff = premium_usd - predicted
+    if raw:
+        if diff > model_mae():
+            print(f"모델 예측보다 약 {diff * rate:,.0f}원 비쌉니다. 다른 상품과 비교해 볼 만합니다.")
+        elif diff < -model_mae():
+            print(f"모델 예측보다 약 {-diff * rate:,.0f}원 저렴합니다. 좋은 조건입니다.")
+        else:
+            print("모델 예측과 비슷한 수준입니다.")
+
+
 # ================================================================ 메인 메뉴
 def main():
     model = load_model()
     menu = {
         "1": ("연간 보험료 예측", feature_predict_annual),
         "2": ("월 보험료 및 절감 시뮬레이션", feature_monthly_and_saving),
+        "3": ("보험료 수준 평가", feature_premium_level),
     }
     print("=" * 46)
     print("   의료보험료 예측 서비스")
