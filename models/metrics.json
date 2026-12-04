@@ -1,0 +1,49 @@
+{
+  "final_model": "GradientBoosting(tuned)",
+  "best_params": {
+    "reg__learning_rate": 0.03,
+    "reg__max_depth": 2,
+    "reg__min_samples_leaf": 5,
+    "reg__n_estimators": 200,
+    "reg__subsample": 0.8
+  },
+  "results": [
+    {
+      "model": "LinearRegression",
+      "cv_r2_mean": 0.844247509398335,
+      "test_r2": 0.9055261103751879,
+      "test_mae": 2394.3917704432934,
+      "test_rmse": 4166.551345190495
+    },
+    {
+      "model": "Ridge",
+      "cv_r2_mean": 0.8441970444084264,
+      "test_r2": 0.9055878302364496,
+      "test_mae": 2399.817488524591,
+      "test_rmse": 4165.190117309185
+    },
+    {
+      "model": "RandomForest",
+      "cv_r2_mean": 0.8210487652694887,
+      "test_r2": 0.8839940014916098,
+      "test_mae": 2558.160517594651,
+      "test_rmse": 4617.012637091157
+    },
+    {
+      "model": "GradientBoosting",
+      "cv_r2_mean": 0.8344114534814742,
+      "test_r2": 0.9028119736918925,
+      "test_mae": 2442.803899213315,
+      "test_rmse": 4225.977897043555
+    },
+    {
+      "model": "GradientBoosting(tuned)",
+      "cv_r2_mean": 0.8473350558644649,
+      "test_r2": 0.9028500416368006,
+      "test_mae": 2454.77894079484,
+      "test_rmse": 4225.150171364114
+    }
+  ],
+  "n_train": 1069,
+  "n_test": 268
+}
