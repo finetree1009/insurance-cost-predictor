@@ -115,11 +115,47 @@ def feature_predict_annual(model):
     return profile, annual, rate
 
 
+# ================================================================ 기능 2
+def feature_monthly_and_saving(model):
+    """기능 2: 월 납입액을 계산하고, 금연/체중 관리 시 줄어드는 보험료를 시뮬레이션한다."""
+    profile = ask_profile()
+    rate = _rate_with_default()
+    annual = predict_annual(model, profile)
+    print("\n===== 월 보험료 및 생활습관 개선 시뮬레이션 =====")
+    print(f"예상 연간 보험료 : {usd_krw(annual, rate)}")
+    print(f"예상 월 보험료   : {usd_krw(annual / 12, rate)}")
+
+    scenarios = []
+    if profile["smoker"] == "yes":
+        scenarios.append(("금연", {**profile, "smoker": "no"}))
+    if profile["bmi"] > 24.9:
+        scenarios.append(("BMI 24.9로 체중 관리", {**profile, "bmi": 24.9}))
+    if profile["smoker"] == "yes" and profile["bmi"] > 24.9:
+        scenarios.append(("금연 + 체중 관리", {**profile, "smoker": "no", "bmi": 24.9}))
+
+    if not scenarios:
+        print("\n이미 비흡연이고 BMI가 정상 범위(24.9 이하)라서 추가로 줄일 항목이 없습니다.")
+        return
+    print("\n[개선 시나리오별 예상 절감액]")
+    best = None
+    for label, changed in scenarios:
+        new_annual = predict_annual(model, changed)
+        saving = annual - new_annual
+        print(f" - {label:<18}: 연 {saving:>9,.0f} USD 절감 (월 약 {saving / 12 * rate:,.0f}원) -> 연 보험료 {new_annual:,.0f} USD")
+        if best is None or saving > best[1]:
+            best = (label, saving)
+    if best and best[1] > 0:
+        print(f"\n가장 효과가 큰 방법은 '{best[0]}' 이며, 1년에 약 {best[1] * rate:,.0f}원을 아낄 수 있습니다.")
+    else:
+        print("\n모델 예측상 개선으로 인한 뚜렷한 절감 효과는 없습니다.")
+
+
 # ================================================================ 메인 메뉴
 def main():
     model = load_model()
     menu = {
         "1": ("연간 보험료 예측", feature_predict_annual),
+        "2": ("월 보험료 및 절감 시뮬레이션", feature_monthly_and_saving),
     }
     print("=" * 46)
     print("   의료보험료 예측 서비스")
